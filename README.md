@@ -67,6 +67,8 @@ Under **Environment Variables**, add these values for **Production**, **Preview*
 | `VITE_SUPABASE_URL` | your Project URL |
 | `VITE_SUPABASE_ANON_KEY` | your anon / publishable key |
 
+`VITE_SUPABASE_URL` must be the full URL, such as `https://<project-ref>.supabase.co`—not just the project ref or an API key.
+
 Click **Deploy**. Future pushes to `main` deploy to production; pull requests create preview deployments. GitHub Actions runs typecheck/build and unit tests. The survey needs the two Vercel environment variables above at build time; without them it intentionally shows a backend configuration error.
 
 - **Share with participants:** `https://<your-site>/`

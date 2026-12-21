@@ -4,6 +4,7 @@ import { QUESTIONS } from '../../src/config/questions';
 import { SURVEY_VERSION } from '../../src/config/survey.config';
 import { validateConfig } from '../../src/config/validateConfig';
 import { codepoints, completedText, questionTemplate } from '../../src/lib/text';
+import { isValidSupabaseUrl } from '../../src/lib/supabase';
 import { parseAiCsv, parseAiJson, csvTemplate } from '../../src/researcher/aiImport';
 import { toCsv } from '../../src/researcher/exporters';
 import {
@@ -23,6 +24,16 @@ describe('config', () => {
   it('is valid', () => expect(validateConfig()).toEqual([]));
   it('detects problems', () => {
     expect(validateConfig([{ id: 'A', segments: ['x'], slotCount: 1 }], ['😂', '😂'])).toHaveLength(4);
+  });
+});
+
+describe('Supabase URL config', () => {
+  it('accepts HTTP(S) project URLs and rejects malformed or non-HTTP URLs', () => {
+    expect(isValidSupabaseUrl('https://project-ref.supabase.co')).toBe(true);
+    expect(isValidSupabaseUrl('http://127.0.0.1:54321')).toBe(true);
+    expect(isValidSupabaseUrl('')).toBe(false);
+    expect(isValidSupabaseUrl('project-ref')).toBe(false);
+    expect(isValidSupabaseUrl('ftp://project-ref.supabase.co')).toBe(false);
   });
 });
 
