@@ -1,0 +1,282 @@
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --text: #2b2d31;
+  --muted: #6b6f76;
+  --border: #dcdde0;
+  --border-strong: #b9bbc0;
+  --accent: #4a6382;        /* muted blue */
+  --accent-soft: #e9eef4;
+  --focus: #3d5a80;
+  --error: #8a3a3a;
+  --radius: 6px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --emoji-font: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'Segoe UI Symbol', sans-serif;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { touch-action: manipulation; } /* no double-tap zoom, so quick taps after a drag are not swallowed */
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 1.25rem; line-height: 1.3; }
+p { margin: 0 0 0.75rem; }
+
+.page { margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+.page.narrow { max-width: 640px; }
+.page.wide { max-width: 1040px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+
+.dev-banner {
+  font-size: 0.8rem;
+  color: var(--muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.75rem;
+  margin-bottom: 1.25rem;
+  text-align: center;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.6rem 1.25rem;
+  min-height: 44px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.btn:hover:not(:disabled) { background: #f1f2f4; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: #3e556f; border-color: #3e556f; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.small { padding: 0.3rem 0.7rem; min-height: 32px; font-size: 0.85rem; }
+.btn.danger-text { color: var(--error); }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+.actions.end { justify-content: flex-end; }
+.actions.between { justify-content: space-between; }
+
+/* ---------- Forms ---------- */
+.form .field { border: 0; padding: 0; margin: 0 0 1.5rem; }
+.field legend, .field-label { font-weight: 600; margin-bottom: 0.5rem; display: block; padding: 0; }
+.text-input {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  min-height: 44px;
+}
+.text-input:focus { border-color: var(--focus); }
+.age-input { width: 7rem; }
+.hint { font-size: 0.85rem; color: var(--muted); margin-top: 0.35rem; }
+.error-text { color: var(--error); }
+
+.radio, .checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0;
+  cursor: pointer;
+  min-height: 36px;
+}
+.radio input, .checkbox input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
+.checkbox { align-items: flex-start; }
+.checkbox input { margin-top: 3px; }
+.radio.disabled { color: var(--muted); cursor: not-allowed; }
+.radio.disabled input { cursor: not-allowed; }
+
+.consent {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.consent .checkbox { color: var(--text); }
+
+.instructions { font-size: 1.1rem; line-height: 1.6; margin: 0; }
+.done { text-align: center; padding: 2.5rem 1.5rem; }
+.done p { color: var(--muted); margin: 0; }
+
+.error-box {
+  border: 1px solid #d9c3c3;
+  background: #fbf7f7;
+  color: var(--error);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  margin-top: 1.25rem;
+}
+.error-box p:last-child { margin-bottom: 0; }
+
+/* ---------- Question ---------- */
+.progress { margin-bottom: 1.5rem; }
+.progress-label { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.4rem; }
+.progress-track { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); transition: width 200ms ease; }
+
+.question-grid {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 1fr;
+  grid-template-areas: 'text' 'picker' 'emotion';
+}
+.area-text { grid-area: text; }
+.area-picker { grid-area: picker; display: flex; justify-content: center; }
+.area-emotion { grid-area: emotion; display: flex; flex-direction: column; gap: 0.75rem; }
+
+@media (min-width: 820px) {
+  .question-grid {
+    grid-template-columns: 250px 1fr;
+    grid-template-areas: 'emotion text' 'emotion picker';
+    column-gap: 2.5rem;
+    align-items: start;
+  }
+}
+
+.reminder { font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem; }
+
+.sentence {
+  font-size: 1.3rem;
+  line-height: 2.4;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  width: 2.4em;
+  height: 1.9em;
+  margin: 0 0.1em;
+  padding: 0;
+  font: inherit;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+  touch-action: manipulation;
+}
+.slot.empty { border: 1.5px dashed var(--border-strong); background: #f3f3f1; }
+.slot.empty.awaiting { border-color: var(--accent); }
+.slot.empty.drop-hover { border-color: var(--accent); background: var(--accent-soft); }
+.slot.filled { border: 1px solid var(--border); background: var(--surface); }
+.slot.filled:hover { border-color: var(--border-strong); background: #f6f6f4; }
+.slot-num {
+  position: absolute;
+  top: -0.55em;
+  right: -0.45em;
+  font-family: var(--font);
+  font-size: 0.55rem;
+  line-height: 1;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.2em 0.4em;
+}
+
+.emoji-glyph { font-family: var(--emoji-font); font-style: normal; line-height: 1; }
+.slot .emoji-glyph { font-size: 1.15em; }
+
+/* Circular picker: 20 equally sized buttons on two rings (positions set inline). */
+.emoji-circle {
+  --size: min(300px, 86vw);
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.emoji-option {
+  position: absolute;
+  width: 15%;
+  height: 15%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  font-size: calc(var(--size) * 0.085);
+  cursor: grab;
+  touch-action: none;           /* lets touch drags work instead of scrolling */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+.emoji-option:hover:not(:disabled) { background: #f1f2f4; border-color: var(--border); }
+.emoji-option.selected { border-color: var(--accent); background: var(--accent-soft); }
+.emoji-option.dragging { opacity: 0.35; }
+.emoji-option:disabled { opacity: 0.2; cursor: not-allowed; }
+
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  font-size: 2rem;
+  width: 2.6rem;
+  height: 2.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
+
+.emotion-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.75rem 1rem 0.6rem;
+  margin: 0;
+}
+.emotion-group legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+  margin-left: -0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.emotion-emoji { font-size: 1.25rem; font-weight: 400; min-width: 1.5rem; color: var(--muted); }
+
+@media (max-width: 480px) {
+  .page { padding: 1.25rem 1rem 2rem; }
+  .sentence { font-size: 1.15rem; padding: 0.85rem 1rem; }
+  .card { padding: 1.25rem; }
+}
