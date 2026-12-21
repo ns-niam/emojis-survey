@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AGE_MAX, AGE_MIN, CONTENT_IS_PLACEHOLDER } from '../config/survey.config';
+import { AGE_MAX, AGE_MIN, CONTENT_IS_PLACEHOLDER, LANGUAGE } from '../config/survey.config';
+import { TEXTS } from '../config/texts';
 import { validateConfig } from '../config/validateConfig';
 import { BACKEND_CONFIG_ERROR, supabase } from '../lib/supabase';
 import type { Gender } from '../lib/types';
@@ -17,11 +18,15 @@ import {
   type SurveyState,
 } from './state';
 
+const T = TEXTS[LANGUAGE];
+document.documentElement.lang = T.htmlLang;
+document.title = T.pageTitle;
+
 const GENDERS: { value: Gender; label: string }[] = [
-  { value: 'female', label: 'Женский' },
-  { value: 'male', label: 'Мужской' },
-  { value: 'other', label: 'Другое' },
-  { value: 'prefer_not_to_say', label: 'Предпочитаю не указывать' },
+  { value: 'female', label: T.genderFemale },
+  { value: 'male', label: T.genderMale },
+  { value: 'other', label: T.genderOther },
+  { value: 'prefer_not_to_say', label: T.genderPreferNot },
 ];
 
 export function SurveyApp() {
@@ -88,7 +93,7 @@ export function SurveyApp() {
   if (configErrors.length) return <Blocking message={'Survey configuration error: ' + configErrors.join(' ')} />;
 
   const banner = CONTENT_IS_PLACEHOLDER && state.screen !== 'done' && (
-    <div className="dev-banner">Тестовая версия: тексты и набор эмодзи будут заменены.</div>
+    <div className="dev-banner">{T.placeholderBanner}</div>
   );
 
   // ---------------------------------------------------------------------------
@@ -114,7 +119,7 @@ export function SurveyApp() {
     return (
       <main className="page narrow">
         {banner}
-        <h1>Опрос о повседневной коммуникации</h1>
+        <h1>{T.surveyTitle}</h1>
         <form
           className="card form"
           onSubmit={(e) => {
@@ -123,7 +128,7 @@ export function SurveyApp() {
           }}
         >
           <fieldset className="field">
-            <legend>Пол</legend>
+            <legend>{T.genderLabel}</legend>
             {GENDERS.map((g) => (
               <label key={g.value} className="radio">
                 <input
@@ -140,7 +145,7 @@ export function SurveyApp() {
 
           <div className="field">
             <label htmlFor="age" className="field-label">
-              Возраст
+              {T.ageLabel}
             </label>
             <input
               id="age"
@@ -156,30 +161,26 @@ export function SurveyApp() {
             />
             {state.age !== '' && age === null && (
               <p id="age-hint" className="hint error-text">
-                Укажите возраст числом от {AGE_MIN} до {AGE_MAX}.
+                {T.ageError(AGE_MIN, AGE_MAX)}
               </p>
             )}
           </div>
 
           <div className="consent">
-            <p>
-              Участие в опросе добровольное. Вы можете прекратить его в любой момент. Мы не собираем имена, адреса
-              электронной почты, номера телефонов и другие данные, позволяющие установить вашу личность. Ответы будут
-              использованы в анонимном виде исключительно для академического исследования.
-            </p>
+            <p>{T.consentText}</p>
             <label className="checkbox">
               <input
                 type="checkbox"
                 checked={state.consent}
                 onChange={(e) => setState((s) => ({ ...s, consent: e.target.checked }))}
               />
-              <span>Я ознакомился(-ась) с информацией и даю согласие на участие в исследовании</span>
+              <span>{T.consentCheckbox}</span>
             </label>
           </div>
 
           <div className="actions end">
             <button type="submit" className="btn primary" disabled={!canContinue}>
-              Продолжить
+              {T.continueButton}
             </button>
           </div>
         </form>
@@ -193,13 +194,10 @@ export function SurveyApp() {
       <main className="page narrow">
         {banner}
         <div className="card">
-          <p className="instructions">
-            Дополните каждый текст эмодзи, которые вы бы использовали в реальной переписке. Для каждого выбранного эмодзи
-            укажите, какой смысл вы в него вкладываете: позитивный или негативный.
-          </p>
+          <p className="instructions">{T.instructions}</p>
           <div className="actions end">
             <button type="button" className="btn primary" onClick={() => setState((s) => ({ ...s, screen: 'question', qIndex: 0 }))}>
-              Начать опрос
+              {T.startButton}
             </button>
           </div>
         </div>
@@ -237,7 +235,7 @@ export function SurveyApp() {
         const missing = latest.questionOrder.findIndex((id) => !isQuestionComplete(latest.answers[id], questionById.get(id)!));
         if (missing !== -1) {
           setState((s) => ({ ...s, qIndex: missing }));
-          throw new Error('Есть вопросы без ответа. Пожалуйста, заполните все поля.');
+          throw new Error(T.incompleteError);
         }
         const { data, error } = await supabase!.rpc('submit_survey', {
           p_participant_id: latest.participantId,
@@ -248,8 +246,8 @@ export function SurveyApp() {
           p_started_at: latest.startedAt,
           p_answers: buildAnswers(latest),
         });
-        if (error) throw new Error(error.message || 'Сервер не ответил.');
-        if (!data || (data.status !== 'saved' && data.status !== 'already_saved')) throw new Error('Неожиданный ответ сервера.');
+        if (error) throw new Error(error.message || T.serverNoResponse);
+        if (!data || (data.status !== 'saved' && data.status !== 'already_saved')) throw new Error(T.unexpectedResponse);
         markDone();
         setState((s) => ({ ...s, screen: 'done' }));
       } catch (err) {
@@ -281,16 +279,16 @@ export function SurveyApp() {
         />
         {submitError && (
           <div className="error-box" role="alert" data-testid="submit-error">
-            <p>Не удалось сохранить ответы. Ваши ответы не потеряны — проверьте подключение к интернету и попробуйте ещё раз.</p>
-            <p className="hint">Подробности: {submitError}</p>
+            <p>{T.submitErrorText}</p>
+            <p className="hint">{T.errorDetails}: {submitError}</p>
           </div>
         )}
         <nav className="actions between">
           <button type="button" className="btn" onClick={goBack} disabled={submitting}>
-            Назад
+            {T.backButton}
           </button>
           <button type="button" className="btn primary" onClick={goNext} disabled={!complete || submitting} data-testid="next">
-            {isLast ? (submitting ? 'Сохранение…' : submitError ? 'Повторить отправку' : 'Завершить опрос') : 'Далее'}
+            {isLast ? (submitting ? T.savingButton : submitError ? T.retryButton : T.finishButton) : T.nextButton}
           </button>
         </nav>
       </main>
@@ -301,8 +299,8 @@ export function SurveyApp() {
   return (
     <main className="page narrow">
       <div className="card done" data-testid="done">
-        <h1>Спасибо за участие!</h1>
-        <p>Ваши ответы успешно сохранены и будут использованы в анонимном виде для научного исследования.</p>
+        <h1>{T.thanksTitle}</h1>
+        <p>{T.thanksText}</p>
       </div>
     </main>
   );
@@ -312,7 +310,7 @@ function Blocking({ message }: { message: string }) {
   return (
     <main className="page narrow">
       <div className="error-box" role="alert">
-        <p>Опрос временно недоступен.</p>
+        <p>{T.unavailable}</p>
         <p className="hint">{message}</p>
       </div>
     </main>

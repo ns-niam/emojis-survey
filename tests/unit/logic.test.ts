@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMOJIS } from '../../src/config/emojis';
 import { QUESTIONS } from '../../src/config/questions';
+import { SURVEY_VERSION } from '../../src/config/survey.config';
 import { validateConfig } from '../../src/config/validateConfig';
 import { codepoints, completedText, questionTemplate } from '../../src/lib/text';
 import { parseAiCsv, parseAiJson, csvTemplate } from '../../src/researcher/aiImport';
@@ -70,15 +71,15 @@ describe('AI import parsing', () => {
     ...over,
   });
   it('accepts a valid run', () => {
-    const r = parseAiJson(JSON.stringify({ survey_version: 'v1-dev', runs: [run()] }));
+    const r = parseAiJson(JSON.stringify({ survey_version: SURVEY_VERSION, runs: [run()] }));
     expect(r.errors).toEqual([]);
     expect(r.payload!.runs[0].answers).toHaveLength(15);
   });
   it('rejects missing metadata, answers and wrong version', () => {
-    expect(parseAiJson(JSON.stringify({ survey_version: 'v1-dev', runs: [run({ model_version: '' })] })).payload).toBeNull();
-    expect(parseAiJson(JSON.stringify({ survey_version: 'v1-dev', runs: [run({ answers: [] })] })).errors.join()).toContain('missing answers');
+    expect(parseAiJson(JSON.stringify({ survey_version: SURVEY_VERSION, runs: [run({ model_version: '' })] })).payload).toBeNull();
+    expect(parseAiJson(JSON.stringify({ survey_version: SURVEY_VERSION, runs: [run({ answers: [] })] })).errors.join()).toContain('missing answers');
     expect(parseAiJson(JSON.stringify({ survey_version: 'other', runs: [run()] })).payload).toBeNull();
-    expect(parseAiJson(JSON.stringify({ survey_version: 'v1-dev', runs: [run(), run()] })).errors.join()).toContain('duplicate');
+    expect(parseAiJson(JSON.stringify({ survey_version: SURVEY_VERSION, runs: [run(), run()] })).errors.join()).toContain('duplicate');
   });
   it('CSV template has one row per question and parses into errors only for blanks', () => {
     const t = csvTemplate();

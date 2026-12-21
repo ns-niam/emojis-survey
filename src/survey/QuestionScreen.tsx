@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Question } from '../config/questions';
+import { LANGUAGE } from '../config/survey.config';
+import { TEXTS } from '../config/texts';
 import type { Emotion } from '../lib/types';
 import { placeEmoji, removeEmoji, setEmotion, type SlotAnswer } from './state';
 
@@ -23,6 +25,7 @@ interface DragState {
 }
 
 const DRAG_THRESHOLD = 6;
+const T = TEXTS[LANGUAGE];
 
 /** Positions for 20 items: inner ring of 7, outer ring of 13 (percent of container). */
 function ringPositions(n: number): { left: number; top: number }[] {
@@ -135,7 +138,7 @@ export function QuestionScreen({ question, number, total, emojiOrder, slots, onC
     <div className="question">
       <div className="progress" aria-live="polite">
         <div className="progress-label">
-          Вопрос {number} из {total}
+          {T.progress(number, total)}
         </div>
         <div className="progress-track" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={number}>
           <div className="progress-fill" style={{ width: `${(number / total) * 100}%` }} />
@@ -143,8 +146,8 @@ export function QuestionScreen({ question, number, total, emojiOrder, slots, onC
       </div>
 
       <div className="question-grid">
-        <section className="area-text" aria-label="Текст">
-          <p className="reminder">Перетащите эмодзи в пустое поле и укажите его эмоциональный смысл.</p>
+        <section className="area-text" aria-label={T.textRegion}>
+          <p className="reminder">{T.reminder}</p>
           <p className="sentence" data-testid="sentence">
             {question.segments.map((seg, i) => (
               <span key={i}>
@@ -163,8 +166,8 @@ export function QuestionScreen({ question, number, total, emojiOrder, slots, onC
                     onClick={() => onSlotClick(i)}
                     aria-label={
                       slots[i].emoji
-                        ? `Поле ${i + 1}: ${slots[i].emoji}. Нажмите, чтобы убрать`
-                        : `Пустое поле ${i + 1}` + (selected ? '. Нажмите, чтобы вставить выбранный эмодзи' : '')
+                        ? T.slotFilled(i + 1, slots[i].emoji!)
+                        : T.slotEmpty(i + 1) + (selected ? T.slotEmptyWithSelection : '')
                     }
                   >
                     {slots[i].emoji ? <span className="emoji-glyph">{slots[i].emoji}</span> : <span className="slot-blank" />}
@@ -176,8 +179,8 @@ export function QuestionScreen({ question, number, total, emojiOrder, slots, onC
           </p>
         </section>
 
-        <section className="area-picker" aria-label="Эмодзи">
-          <div className="emoji-circle" role="group" aria-label="Набор эмодзи">
+        <section className="area-picker" aria-label={T.emojiRegion}>
+          <div className="emoji-circle" role="group" aria-label={T.emojiSetLabel}>
             {emojiOrder.map((emoji, i) => {
               const disabled = used.has(emoji);
               return (
@@ -204,11 +207,11 @@ export function QuestionScreen({ question, number, total, emojiOrder, slots, onC
           </div>
         </section>
 
-        <section className="area-emotion" aria-label="Эмоциональный смысл">
+        <section className="area-emotion" aria-label={T.emotionRegion}>
           {slots.map((s, i) => (
             <fieldset key={i} className="emotion-group" data-testid={`emotion-${i + 1}`}>
               <legend>
-                Эмодзи {i + 1}: <span className="emotion-emoji">{s.emoji ? <span className="emoji-glyph">{s.emoji}</span> : '—'}</span>
+                {T.emojiLabel(i + 1)}: <span className="emotion-emoji">{s.emoji ? <span className="emoji-glyph">{s.emoji}</span> : '—'}</span>
               </legend>
               {(['positive', 'negative'] as Emotion[]).map((val) => (
                 <label key={val} className={'radio' + (s.emoji ? '' : ' disabled')}>
@@ -220,7 +223,7 @@ export function QuestionScreen({ question, number, total, emojiOrder, slots, onC
                     disabled={!s.emoji}
                     onChange={() => onChange(setEmotion(slots, i, val))}
                   />
-                  <span>{val === 'positive' ? 'Позитивный' : 'Негативный'}</span>
+                  <span>{val === 'positive' ? T.positive : T.negative}</span>
                 </label>
               ))}
             </fieldset>

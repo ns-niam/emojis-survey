@@ -2,7 +2,18 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { EMOJIS } from '../../src/config/emojis';
 import { QUESTIONS } from '../../src/config/questions';
-import { ANON, SERVICE, SUPABASE_URL, answerAllRemaining, fillDemographics, rest, resetData } from './helpers';
+import {
+  ANON,
+  FIRST_TWO_SLOT_INDEX,
+  SERVICE,
+  SUPABASE_URL,
+  SURVEY_VERSION,
+  T,
+  answerAllRemaining,
+  fillDemographics,
+  rest,
+  resetData,
+} from './helpers';
 
 const RESEARCHER = { email: 'researcher@example.test', password: 'test-password-123' };
 const OUTSIDER = { email: 'outsider@example.test', password: 'test-password-456' };
@@ -63,7 +74,7 @@ test.beforeEach(async () => {
 test('database security: participants and non-researchers cannot read or import', async ({ page }) => {
   await fillDemographics(page);
   await answerAllRemaining(page, 0);
-  await page.getByRole('button', { name: 'Завершить опрос' }).click();
+  await page.getByRole('button', { name: T.finishButton }).click();
   await expect(page.getByTestId('done')).toBeVisible();
 
   // anon: no table access
@@ -72,13 +83,13 @@ test('database security: participants and non-researchers cannot read or import'
     expect(r.status, t).toBe(401);
   }
   // anon: no researcher functions
-  expect((await rpc('import_ai_responses', { p_payload: { survey_version: 'v1-dev', runs: [aiRun('x')] } })).status).toBe(401);
+  expect((await rpc('import_ai_responses', { p_payload: { survey_version: SURVEY_VERSION, runs: [aiRun('x')] } })).status).toBe(401);
   expect((await rpc('register_survey_version', { p_version: 'x', p_emojis: [], p_questions: [] })).status).toBe(401);
   // signed-in user who is not a researcher: empty reads, import refused
   const outsider = await token(OUTSIDER);
   const r = await fetch(`${SUPABASE_URL}/rest/v1/responses?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${outsider}` } });
   expect(await r.json()).toEqual([]);
-  expect((await rpc('import_ai_responses', { p_payload: { survey_version: 'v1-dev', runs: [aiRun('x')] } }, outsider)).status).toBe(403);
+  expect((await rpc('import_ai_responses', { p_payload: { survey_version: SURVEY_VERSION, runs: [aiRun('x')] } }, outsider)).status).toBe(403);
   // researcher can read
   const researcher = await token(RESEARCHER);
   const rr = await fetch(`${SUPABASE_URL}/rest/v1/responses?select=question_id`, { headers: { apikey: ANON, Authorization: `Bearer ${researcher}` } });
@@ -88,7 +99,7 @@ test('database security: participants and non-researchers cannot read or import'
 test('backend validation rejects incomplete or invalid submissions', async () => {
   const base = {
     p_participant_id: crypto.randomUUID(),
-    p_survey_version: 'v1-dev',
+    p_survey_version: SURVEY_VERSION,
     p_gender: 'female',
     p_age: 25,
     p_consent: true,
@@ -111,8 +122,8 @@ test('backend validation rejects incomplete or invalid submissions', async () =>
     ['bad emotion', { p_answers: good.map((a, i) => (i === 0 ? { ...a, emotion_1: 'neutral' } : a)) }],
     ['missing emotion', { p_answers: good.map((a, i) => (i === 0 ? { ...a, emotion_1: null } : a)) }],
     ['emoji not in set', { p_answers: good.map((a, i) => (i === 0 ? { ...a, emoji_1: '🍕' } : a)) }],
-    ['same emoji twice', { p_answers: good.map((a, i) => (i === 1 ? { ...a, emoji_2: a.emoji_1 } : a)) }],
-    ['missing second slot', { p_answers: good.map((a, i) => (i === 1 ? { ...a, emoji_2: null } : a)) }],
+    ['same emoji twice', { p_answers: good.map((a, i) => (i === FIRST_TWO_SLOT_INDEX ? { ...a, emoji_2: a.emoji_1 } : a)) }],
+    ['missing second slot', { p_answers: good.map((a, i) => (i === FIRST_TWO_SLOT_INDEX ? { ...a, emoji_2: null } : a)) }],
     ['duplicate question', { p_answers: good.map((a, i) => (i === 2 ? { ...good[0], presentation_order: 3 } : a)) }],
     ['bad age', { p_age: 3, p_answers: good }],
     ['unknown version', { p_survey_version: 'nope', p_answers: good }],
@@ -132,13 +143,13 @@ test('backend validation rejects incomplete or invalid submissions', async () =>
 
 test('dashboard: login, AI import, filters, CSV/JSON exports', async ({ page }) => {
   // one human participant
-  await fillDemographics(page, 'Женский', '22');
+  await fillDemographics(page, T.genderFemale, '22');
   await answerAllRemaining(page, 0);
-  await page.getByRole('button', { name: 'Завершить опрос' }).click();
+  await page.getByRole('button', { name: T.finishButton }).click();
   await expect(page.getByTestId('done')).toBeVisible();
   // one incomplete participant (new tab => new session)
   const p2 = await page.context().newPage();
-  await fillDemographics(p2, 'Мужской', '40');
+  await fillDemographics(p2, T.genderMale, '40');
   await p2.close();
 
   await page.goto('/researcher/');
@@ -154,7 +165,7 @@ test('dashboard: login, AI import, filters, CSV/JSON exports', async ({ page }) 
 
   // AI import (JSON with two runs, one lacking U+FE0F)
   await page.getByRole('tab', { name: 'Import AI responses' }).click();
-  const payload = { survey_version: 'v1-dev', runs: [aiRun('run01', { dropVS: true }), aiRun('run02')] };
+  const payload = { survey_version: SURVEY_VERSION, runs: [aiRun('run01', { dropVS: true }), aiRun('run02')] };
   await page.getByTestId('ai-file').setInputFiles({ name: 'ai.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
   await expect(page.getByTestId('ai-preview')).toContainText('2 run(s), 30 answers');
   await expect(page.getByTestId('ai-preview')).toContainText('variation selector');
@@ -194,7 +205,7 @@ test('dashboard: login, AI import, filters, CSV/JSON exports', async ({ page }) 
   expect(qLines).toHaveLength(1 + 45);
   expect(qLines[0]).toContain('emoji_1_codepoints');
   expect(csvQ.toString('utf8')).toContain('U+2764 U+FE0F');
-  expect(csvQ.toString('utf8')).toContain('Опять дедлайн перенесли на завтра, обожаю');
+  expect(csvQ.toString('utf8')).toContain(QUESTIONS[0].segments[0]);
 
   const csvS = await grab('export-csv-slot');
   expect(csvS.toString('utf8').trim().split('\r\n')).toHaveLength(1 + 3 * slotsPerParticipant);

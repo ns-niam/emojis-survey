@@ -1,10 +1,13 @@
+import type { Language } from './texts';
+export const LANGUAGE: Language = 'en';
+
 /**
  * General survey settings.
  */
 
 /** Stored with every participant. Bump it whenever questions or emojis change
  *  (e.g. 'v1' -> 'v2') so data collected with different content is never mixed. */
-export const SURVEY_VERSION = 'v1-dev';
+export const SURVEY_VERSION = 'v2-dev';
 
 /** While true, a small "test content" notice is shown at the top of the survey.
  *  Set to false once the final 15 texts and 20 emojis are in place. */

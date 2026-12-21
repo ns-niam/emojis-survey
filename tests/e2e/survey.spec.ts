@@ -1,7 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { EMOJIS } from '../../src/config/emojis';
 import { QUESTIONS } from '../../src/config/questions';
-import { answerAllRemaining, answerByTap, emojiBtn, fillDemographics, plannedAnswer, rest, resetData } from './helpers';
+import {
+  FIRST_TWO_SLOT_INDEX,
+  SURVEY_VERSION,
+  T,
+  answerAllRemaining,
+  answerByTap,
+  emojiBtn,
+  fillDemographics,
+  goToQuestion,
+  plannedAnswer,
+  rest,
+  resetData,
+} from './helpers';
 
 test.beforeEach(async () => {
   await resetData();
@@ -9,8 +21,8 @@ test.beforeEach(async () => {
 
 test('no hypotheses or emoji labels are shown; picker has exactly 20 emojis', async ({ page }) => {
   await fillDemographics(page);
-  await expect(page.getByText('Вопрос 1 из 15')).toBeVisible();
-  await expect(page.getByText('Перетащите эмодзи в пустое поле и укажите его эмоциональный смысл.')).toBeVisible();
+  await expect(page.getByText(T.progress(1, QUESTIONS.length))).toBeVisible();
+  await expect(page.getByText(T.reminder)).toBeVisible();
   const options = page.getByTestId('emoji-option');
   await expect(options).toHaveCount(20);
   expect(await options.evaluateAll((els) => els.map((e) => e.getAttribute('data-emoji')))).toEqual([...EMOJIS]);
@@ -31,14 +43,14 @@ test('no hypotheses or emoji labels are shown; picker has exactly 20 emojis', as
     }
   }
   const body = await page.locator('body').innerText();
-  for (const word of ['гипотез', 'H1', 'AI', 'ИИ', 'сарказм']) expect(body).not.toContain(word);
+  for (const word of ['hypothesis', 'H1', 'sarcasm']) expect(body.toLowerCase()).not.toContain(word.toLowerCase());
   // no preselected emotion
   expect(await page.locator('input[type=radio]:checked').count()).toBe(0);
 });
 
 test('one-slot question: tap insert, emotion required, removal resets emotion', async ({ page }) => {
   await fillDemographics(page);
-  const next = page.getByRole('button', { name: 'Далее' });
+  const next = page.getByRole('button', { name: T.nextButton });
   await expect(next).toBeDisabled();
   const radios = page.getByTestId('emotion-1').locator('input');
   await expect(radios.first()).toBeDisabled(); // no emoji yet
@@ -49,7 +61,7 @@ test('one-slot question: tap insert, emotion required, removal resets emotion', 
   await expect(page.getByTestId('slot-1')).toContainText('😂');
   await expect(page.getByTestId('emotion-1')).toContainText('😂');
   await expect(next).toBeDisabled(); // emotion still missing
-  await page.getByTestId('emotion-1').getByLabel('Негативный').check();
+  await page.getByTestId('emotion-1').getByLabel(T.negative).check();
   await expect(next).toBeEnabled();
 
   // remove by tapping the emoji inside the sentence
@@ -62,10 +74,9 @@ test('one-slot question: tap insert, emotion required, removal resets emotion', 
 
 test('two-slot question: drag and drop, duplicate prevention, replace, back restores answers', async ({ page }) => {
   await fillDemographics(page);
-  await answerByTap(page, ['🙂'], ['Позитивный']);
-  await page.getByRole('button', { name: 'Далее' }).click();
-  await expect(page.getByText('Вопрос 2 из 15')).toBeVisible();
-  expect(QUESTIONS[1].slotCount).toBe(2);
+  await goToQuestion(page, FIRST_TWO_SLOT_INDEX);
+  await expect(page.getByText(T.progress(FIRST_TWO_SLOT_INDEX + 1, QUESTIONS.length))).toBeVisible();
+  expect(QUESTIONS[FIRST_TWO_SLOT_INDEX].slotCount).toBe(2);
   await expect(page.getByTestId('emotion-1')).toBeVisible();
   await expect(page.getByTestId('emotion-2')).toBeVisible();
   // availability was reset for the new question
@@ -80,47 +91,47 @@ test('two-slot question: drag and drop, duplicate prevention, replace, back rest
   await expect(page.getByTestId('slot-2')).toContainText('😭');
   await emojiBtn(page, '🔥').dragTo(page.getByTestId('slot-1'));
   await expect(page.getByTestId('slot-1')).toContainText('🔥');
-  await page.getByTestId('emotion-1').getByLabel('Позитивный').check();
-  await page.getByTestId('emotion-2').getByLabel('Негативный').check();
-  await expect(page.getByRole('button', { name: 'Далее' })).toBeEnabled();
+  await page.getByTestId('emotion-1').getByLabel(T.positive).check();
+  await page.getByTestId('emotion-2').getByLabel(T.negative).check();
+  await expect(page.getByRole('button', { name: T.nextButton })).toBeEnabled();
 
   // replace slot 2: remove then select another
   await page.getByTestId('slot-2').click();
   await expect(page.getByTestId('emotion-2').locator('input:checked')).toHaveCount(0);
-  await expect(page.getByTestId('emotion-1').getByLabel('Позитивный')).toBeChecked(); // independent
-  await expect(page.getByRole('button', { name: 'Далее' })).toBeDisabled();
-  await answerByTapSlot(page, '❤️', 2, 'Позитивный');
-  await page.getByRole('button', { name: 'Далее' }).click();
+  await expect(page.getByTestId('emotion-1').getByLabel(T.positive)).toBeChecked(); // independent
+  await expect(page.getByRole('button', { name: T.nextButton })).toBeDisabled();
+  await answerByTapSlot(page, '❤️', 2, 'positive');
+  await page.getByRole('button', { name: T.nextButton }).click();
 
   // go back twice and check restoration
-  await page.getByRole('button', { name: 'Назад' }).click();
+  await page.getByRole('button', { name: T.backButton }).click();
   await expect(page.getByTestId('slot-1')).toContainText('🔥');
   await expect(page.getByTestId('slot-2')).toContainText('❤️');
-  await expect(page.getByTestId('emotion-2').getByLabel('Позитивный')).toBeChecked();
-  await page.getByRole('button', { name: 'Назад' }).click();
-  await expect(page.getByTestId('slot-1')).toContainText('🙂');
+  await expect(page.getByTestId('emotion-2').getByLabel(T.positive)).toBeChecked();
+  await page.getByRole('button', { name: T.backButton }).click();
+  await expect(page.getByTestId('slot-1')).toContainText(plannedAnswer(1)[0]);
 });
 
-async function answerByTapSlot(page: import('@playwright/test').Page, emoji: string, slot: number, emotion: string) {
+async function answerByTapSlot(page: import('@playwright/test').Page, emoji: string, slot: number, emotion: 'positive' | 'negative') {
   await emojiBtn(page, emoji).click();
   await page.getByTestId(`slot-${slot}`).click();
-  await page.getByTestId(`emotion-${slot}`).getByLabel(emotion).check();
+  await page.getByTestId(`emotion-${slot}`).getByLabel(emotion === 'positive' ? T.positive : T.negative).check();
 }
 
 test('full survey: submit saves exactly once with exact Unicode, refresh keeps the thank-you screen', async ({ page }) => {
-  await fillDemographics(page, 'Другое', '31');
+  await fillDemographics(page, T.genderOther, '31');
   await answerAllRemaining(page, 0);
-  const finish = page.getByRole('button', { name: 'Завершить опрос' });
+  const finish = page.getByRole('button', { name: T.finishButton });
   await expect(finish).toBeEnabled();
   await finish.dblclick(); // double click must not create duplicates
   await expect(page.getByTestId('done')).toBeVisible();
-  await expect(page.getByText('Спасибо за участие!')).toBeVisible();
-  await expect(page.getByText('Ваши ответы успешно сохранены и будут использованы в анонимном виде для научного исследования.')).toBeVisible();
+  await expect(page.getByText(T.thanksTitle)).toBeVisible();
+  await expect(page.getByText(T.thanksText)).toBeVisible();
 
   const { body: parts } = await rest('participants?select=*');
   expect(parts).toHaveLength(1);
   const p = parts[0];
-  expect(p).toMatchObject({ source: 'human', gender: 'other', age: 31, consent: true, status: 'completed', survey_version: 'v1-dev' });
+  expect(p).toMatchObject({ source: 'human', gender: 'other', age: 31, consent: true, status: 'completed', survey_version: SURVEY_VERSION });
   expect(new Date(p.completed_at) >= new Date(p.started_at)).toBe(true);
 
   const { body: rows } = await rest(`responses?participant_id=eq.${p.participant_id}&order=presentation_order`);
@@ -159,7 +170,7 @@ test('failed submission keeps answers and can be retried', async ({ page }) => {
     if (calls === 1) await route.abort('internetdisconnected');
     else await route.continue();
   });
-  await page.getByRole('button', { name: 'Завершить опрос' }).click();
+  await page.getByRole('button', { name: T.finishButton }).click();
   await expect(page.getByTestId('submit-error')).toBeVisible();
   await expect(page.getByTestId('done')).toHaveCount(0);
   expect((await rest('participants?status=eq.completed')).body).toHaveLength(0);
@@ -167,20 +178,20 @@ test('failed submission keeps answers and can be retried', async ({ page }) => {
   await expect(page.getByTestId('slot-1')).toContainText(plannedAnswer(14)[0]);
   // a page refresh in the failed state also keeps everything
   await page.reload();
-  await expect(page.getByText('Вопрос 15 из 15')).toBeVisible();
+  await expect(page.getByText(T.progress(15, QUESTIONS.length))).toBeVisible();
   await expect(page.getByTestId('slot-1')).toContainText(plannedAnswer(14)[0]);
-  await page.getByRole('button', { name: 'Назад' }).click();
+  await page.getByRole('button', { name: T.backButton }).click();
   await expect(page.getByTestId('slot-1')).toContainText(plannedAnswer(13)[0]);
-  await page.getByRole('button', { name: 'Далее' }).click();
-  await page.getByRole('button', { name: 'Завершить опрос' }).click();
+  await page.getByRole('button', { name: T.nextButton }).click();
+  await page.getByRole('button', { name: T.finishButton }).click();
   await expect(page.getByTestId('done')).toBeVisible();
   expect((await rest('participants?status=eq.completed')).body).toHaveLength(1);
   expect((await rest('responses?select=question_id')).body).toHaveLength(15);
 });
 
 test('incomplete session is recorded as in_progress, not completed', async ({ page }) => {
-  await fillDemographics(page, 'Мужской', '45');
-  await answerByTap(page, ['🙂'], ['Позитивный']);
+  await fillDemographics(page, T.genderMale, '45');
+  await answerByTap(page, ['🙂'], ['positive']);
   await expect.poll(async () => (await rest('participants?select=status,gender,age')).body).toEqual([
     { status: 'in_progress', gender: 'male', age: 45 },
   ]);
