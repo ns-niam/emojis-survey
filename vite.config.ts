@@ -2,9 +2,8 @@ import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
-// Two separate pages: the participant survey (/) and the researcher dashboard (/researcher/).
-// The survey bundle contains no dashboard code.
 export default defineConfig({
+  base: '/',
   plugins: [react()],
   build: {
     rollupOptions: {

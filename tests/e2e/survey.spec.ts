@@ -19,6 +19,17 @@ test.beforeEach(async () => {
   await resetData();
 });
 
+test('start over clears the saved draft and returns to the demographics form', async ({ page }) => {
+  await fillDemographics(page);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: T.restartButton }).click();
+
+  await expect(page.getByRole('heading', { name: T.surveyTitle })).toBeVisible();
+  await expect(page.getByLabel(T.genderFemale)).not.toBeChecked();
+  await expect(page.getByLabel(T.ageLabel)).toHaveValue('');
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+});
+
 test('no hypotheses or emoji labels are shown; picker has exactly 20 emojis', async ({ page }) => {
   await fillDemographics(page);
   await expect(page.getByText(T.progress(1, QUESTIONS.length))).toBeVisible();

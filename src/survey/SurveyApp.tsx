@@ -7,6 +7,7 @@ import type { Gender } from '../lib/types';
 import { QuestionScreen } from './QuestionScreen';
 import {
   buildAnswers,
+  clearSavedProgress,
   isDoneInThisTab,
   isQuestionComplete,
   loadDraft,
@@ -89,6 +90,19 @@ export function SurveyApp() {
     window.scrollTo(0, 0);
   }, [state.screen, state.qIndex]);
 
+  const restartSurvey = () => {
+    if (submittingRef.current || !window.confirm(T.restartConfirmation)) return;
+    try {
+      clearSavedProgress();
+    } catch (error) {
+      console.error('Could not clear saved survey progress', error);
+      window.alert(T.restartError);
+      return;
+    }
+    setSubmitError(null);
+    setState(newState());
+  };
+
   if (!supabase) return <Blocking message={BACKEND_CONFIG_ERROR} />;
   if (configErrors.length) return <Blocking message={'Survey configuration error: ' + configErrors.join(' ')} />;
 
@@ -119,6 +133,7 @@ export function SurveyApp() {
     return (
       <main className="page narrow">
         {banner}
+        <SurveyBrand />
         <h1>{T.surveyTitle}</h1>
         <form
           className="card form"
@@ -193,6 +208,7 @@ export function SurveyApp() {
     return (
       <main className="page narrow">
         {banner}
+        <SurveyTopline onRestart={restartSurvey} />
         <div className="card">
           <p className="instructions">{T.instructions}</p>
           <div className="actions end">
@@ -269,6 +285,7 @@ export function SurveyApp() {
     return (
       <main className="page wide">
         {banner}
+        <SurveyTopline onRestart={restartSurvey} />
         <QuestionScreen
           question={q}
           number={state.qIndex + 1}
@@ -298,7 +315,9 @@ export function SurveyApp() {
   // ---------------------------------------------------------------------------
   return (
     <main className="page narrow">
+      <SurveyTopline onRestart={restartSurvey} />
       <div className="card done" data-testid="done">
+        <div className="done-mark" aria-hidden="true">✓</div>
         <h1>{T.thanksTitle}</h1>
         <p>{T.thanksText}</p>
       </div>
@@ -309,10 +328,32 @@ export function SurveyApp() {
 function Blocking({ message }: { message: string }) {
   return (
     <main className="page narrow">
+      <SurveyBrand />
       <div className="error-box" role="alert">
         <p>{T.unavailable}</p>
         <p className="hint">{message}</p>
       </div>
     </main>
+  );
+}
+
+function SurveyBrand() {
+  return (
+    <div className="survey-brand" aria-hidden="true">
+      <span className="brand-sparkle">✦</span>
+      <span className="brand-face">😊</span>
+      <span className="brand-sparkle">✦</span>
+    </div>
+  );
+}
+
+function SurveyTopline({ onRestart }: { onRestart: () => void }) {
+  return (
+    <div className="survey-topline">
+      <SurveyBrand />
+      <button type="button" className="btn small restart-button" onClick={onRestart}>
+        {T.restartButton}
+      </button>
+    </div>
   );
 }

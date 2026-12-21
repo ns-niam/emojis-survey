@@ -6,7 +6,7 @@ meaning (positive or negative). Answers are stored in a Supabase (PostgreSQL) da
 Researchers use a separate, password-protected dashboard to view, filter and export the data
 and to import the ChatGPT runs.
 
-- **Participant survey** (Russian): `/`, 18 screens (demographics, instructions, 15 questions, completion)
+- **Participant survey** (language configured in `src/config/survey.config.ts`): `/`, 18 screens (demographics, instructions, 15 questions, completion)
 - **Researcher dashboard** (English): `/researcher/`, a separate page that the survey never links to
 
 Stack: React 19 + TypeScript + Vite, plain CSS, Supabase (Postgres, Row Level Security, Auth).
@@ -34,11 +34,17 @@ tests/unit, tests/e2e        ← Vitest unit tests and Playwright end-to-end tes
 ### 2.1 Create the database (Supabase)
 
 1. Create an account and a new project at <https://supabase.com>. Pick a region close to your participants and save the database password.
-2. Open **SQL Editor → New query**, paste the whole file
-   `supabase/migrations/20261221000000_emoji_survey.sql`, and click **Run**.
-3. Run `npm install` and `npm run gen:sql` on your computer. Then open a new query, paste the contents of
-   `supabase/seed.sql`, and click **Run**. This registers the current questions and emojis so the database can
-   validate answers against them. The result should be `registered: <version>`.
+2. From the repository root, sign in to the Supabase CLI and link the project:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <project-ref>
+   ```
+3. Generate the current survey seed, then apply the migration and seed to the linked project:
+   ```bash
+   npm run gen:sql
+   npx supabase db push --remote --include-seed
+   ```
+   This creates the schema and registers the current questions/emojis. Do not first run the migration manually in the SQL Editor; that bypasses migration history. If this project already has the schema, inspect `npx supabase migration list --remote` before applying anything.
 4. **Authentication → Sign In / Providers**: turn off **Allow new users to sign up**. This means only accounts you create can sign in.
 5. **Authentication → Users → Add user → Create new user**: enter an email and a strong password for each researcher.
    Tick "Auto confirm user".
@@ -50,29 +56,27 @@ tests/unit, tests/e2e        ← Vitest unit tests and Playwright end-to-end tes
 7. **Project Settings → API** (or **API Keys**): copy the **Project URL** and the **anon / publishable** key.
    Never put the `service_role` / secret key in the app.
 
-> Tip, if you have the Supabase CLI: `supabase link --project-ref <ref>` and then `supabase db push`
-> applies the migration instead of step 2. You still run `seed.sql` (step 3) yourself.
-
 ### 2.2 Publish the website (gives you the public survey URL)
 
-You can use any static host. Vercel and Netlify both work with no extra configuration.
-
-**Vercel**: push this folder to a GitHub repository, then go to <https://vercel.com>, choose **Add New → Project**, and import the repository.
-The framework preset is **Vite**. Under **Environment Variables**, add:
+Push the repository to GitHub, then go to <https://vercel.com>, choose **Add New → Project**, and import `ns-niam/emojis-survey`.
+Keep the Root Directory as `./` and use the Vite framework preset. The checked-in `vercel.json` sets `npm ci`, `npm run build`, and `dist` as the output directory.
+Under **Environment Variables**, add these values for **Production**, **Preview**, and **Development**:
 
 | Name | Value |
 |---|---|
 | `VITE_SUPABASE_URL` | your Project URL |
 | `VITE_SUPABASE_ANON_KEY` | your anon / publishable key |
 
-Click **Deploy**. You get a URL like `https://emoji-survey.vercel.app`.
-
-**Netlify**: use the same environment variables, the build command `npm run build`, and the publish directory `dist`.
+Click **Deploy**. Future pushes to `main` deploy to production; pull requests create preview deployments. GitHub Actions runs typecheck/build and unit tests. The survey needs the two Vercel environment variables above at build time; without them it intentionally shows a backend configuration error.
 
 - **Share with participants:** `https://<your-site>/`
 - **Researcher dashboard:** `https://<your-site>/researcher/` (do not share)
 
-Each time you change environment variables or config files, redeploy (on Vercel this means pushing to GitHub).
+Never add Supabase keys to GitHub or commit a `.env` file. The website only uses the anon/publishable key; never expose the `service_role` key.
+
+After the first deploy, add the Vercel production domain to **Supabase → Authentication → URL Configuration → Site URL**. Add the production URL and Vercel preview URL pattern to **Redirect URLs** if you later enable email-based auth flows.
+
+Each time you change environment variables, redeploy the Vercel project so the build picks them up.
 
 ### 2.3 Before launch
 

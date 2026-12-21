@@ -43,6 +43,9 @@ export interface UiTexts {
   finishButton: string;
   savingButton: string;
   retryButton: string;
+  restartButton: string;
+  restartConfirmation: string;
+  restartError: string;
   // Errors
   incompleteError: string;
   serverNoResponse: string;
@@ -92,6 +95,9 @@ export const TEXTS: Record<Language, UiTexts> = {
     finishButton: 'Завершить опрос',
     savingButton: 'Сохранение…',
     retryButton: 'Повторить отправку',
+    restartButton: 'Начать заново',
+    restartConfirmation: 'Начать новый опрос? Незавершённый прогресс на этом устройстве будет удалён. Уже отправленные ответы останутся в исследовании.',
+    restartError: 'Не удалось очистить сохранённый прогресс. Попробуйте очистить данные сайта в настройках браузера.',
     incompleteError: 'Есть вопросы без ответа. Пожалуйста, заполните все поля.',
     serverNoResponse: 'Сервер не ответил.',
     unexpectedResponse: 'Неожиданный ответ сервера.',
@@ -138,6 +144,9 @@ export const TEXTS: Record<Language, UiTexts> = {
     finishButton: 'Finish survey',
     savingButton: 'Saving…',
     retryButton: 'Try again',
+    restartButton: 'Start over',
+    restartConfirmation: 'Start a new survey? Any unfinished progress on this device will be cleared. Previously submitted responses will remain in the research dataset.',
+    restartError: 'Could not clear the saved progress. Please clear this site’s data in your browser settings.',
     incompleteError: 'Some questions are not answered yet. Please complete all fields.',
     serverNoResponse: 'The server did not respond.',
     unexpectedResponse: 'Unexpected server response.',

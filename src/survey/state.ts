@@ -163,6 +163,11 @@ export function markDone(): void {
   }
 }
 
+export function clearSavedProgress(): void {
+  localStorage.removeItem(DRAFT_KEY);
+  sessionStorage.removeItem(DONE_KEY);
+}
+
 /** True after a successful submission in this tab (so a refresh shows the thank-you screen). */
 export function isDoneInThisTab(): boolean {
   try {

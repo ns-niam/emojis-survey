@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EMOJIS } from '../../src/config/emojis';
 import { QUESTIONS } from '../../src/config/questions';
 import { SURVEY_VERSION } from '../../src/config/survey.config';
@@ -6,7 +6,15 @@ import { validateConfig } from '../../src/config/validateConfig';
 import { codepoints, completedText, questionTemplate } from '../../src/lib/text';
 import { parseAiCsv, parseAiJson, csvTemplate } from '../../src/researcher/aiImport';
 import { toCsv } from '../../src/researcher/exporters';
-import { isQuestionComplete, parseAge, placeEmoji, removeEmoji, setEmotion, type SlotAnswer } from '../../src/survey/state';
+import {
+  clearSavedProgress,
+  isQuestionComplete,
+  parseAge,
+  placeEmoji,
+  removeEmoji,
+  setEmotion,
+  type SlotAnswer,
+} from '../../src/survey/state';
 
 const two = QUESTIONS.find((q) => q.slotCount === 2)!;
 const empty = (): SlotAnswer[] => [{ emoji: null, emotion: null }, { emoji: null, emotion: null }];
@@ -39,6 +47,23 @@ describe('slot operations', () => {
   it('parses age strictly', () => {
     expect(parseAge('25', 18, 99)).toBe(25);
     for (const bad of ['', '17', '100', '2.5', 'abc', '-20']) expect(parseAge(bad, 18, 99)).toBeNull();
+  });
+});
+
+describe('saved survey progress', () => {
+  it('clears both the in-progress draft and the completed-session marker', () => {
+    const localRemoveItem = vi.fn();
+    const sessionRemoveItem = vi.fn();
+    vi.stubGlobal('localStorage', { removeItem: localRemoveItem });
+    vi.stubGlobal('sessionStorage', { removeItem: sessionRemoveItem });
+
+    try {
+      clearSavedProgress();
+      expect(localRemoveItem).toHaveBeenCalledWith(`emoji-survey-draft:${SURVEY_VERSION}`);
+      expect(sessionRemoveItem).toHaveBeenCalledWith(`emoji-survey-done:${SURVEY_VERSION}`);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -140,7 +140,14 @@ export function QuestionScreen({ question, number, total, emojiOrder, slots, onC
         <div className="progress-label">
           {T.progress(number, total)}
         </div>
-        <div className="progress-track" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={number}>
+        <div
+          className="progress-track"
+          role="progressbar"
+          aria-label={T.progress(number, total)}
+          aria-valuemin={1}
+          aria-valuemax={total}
+          aria-valuenow={number}
+        >
           <div className="progress-fill" style={{ width: `${(number / total) * 100}%` }} />
         </div>
       </div>
